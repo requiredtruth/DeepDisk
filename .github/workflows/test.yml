@@ -8,12 +8,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - run: bash -n install.sh run.sh cli.sh
@@ -23,4 +27,3 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1
       - run: python -m pip install --disable-pip-version-check -e '.[gui]'
       - run: QT_QPA_PLATFORM=offscreen DEEPDISK_GUI_SMOKE=1 python -m deepdisk.gui
-
