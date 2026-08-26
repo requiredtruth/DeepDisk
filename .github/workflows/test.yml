@@ -1,0 +1,38 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        if: ${{ hashFiles('pyproject.toml') != '' }}
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: test -f LICENSE
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: bash -n install.sh run.sh cli.sh
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: python -m compileall -q deepdisk tests
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: python -m unittest discover -s tests -v
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: python -m deepdisk.cli demo
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: python -m pip install --disable-pip-version-check -e '.[gui]'
+      - if: ${{ hashFiles('pyproject.toml') != '' }}
+        run: QT_QPA_PLATFORM=offscreen DEEPDISK_GUI_SMOKE=1 python -m deepdisk.gui
